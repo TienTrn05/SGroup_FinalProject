@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "S-Group Assignments and Submissions",
+    "description": "API requests for creating assignments, submitting work, and reviewing submissions. Set baseUrl and accessToken before sending requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "classId", "value": "1" },
+    { "key": "assignmentId", "value": "1" },
+    { "key": "submissionId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Authentication (local demo seed)",
+      "item": [
+        {
+          "name": "Login as assigned mentor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"mentor.demo@example.com\",\n  \"password\": \"SamplePassword123!\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const response = pm.response.json();",
+                "if (response.success && response.data?.accessToken) {",
+                "  pm.collectionVariables.set('accessToken', response.data.accessToken);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login as member 1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"member1.demo@example.com\",\n  \"password\": \"SamplePassword123!\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const response = pm.response.json();",
+                "if (response.success && response.data?.accessToken) {",
+                "  pm.collectionVariables.set('accessToken', response.data.accessToken);",
+                "}"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Assignments",
+      "item": [
+        {
+          "name": "Get my classes (sets classId to the first class)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/classes" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const response = pm.response.json();",
+                "if (response.success && Array.isArray(response.data) && response.data[0]?.id) {",
+                "  pm.collectionVariables.set('classId', response.data[0].id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "List class assignments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/classes/{{classId}}/assignments" }
+        },
+        {
+          "name": "Create assignment (assigned mentor)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Build an Express REST API\",\n  \"description\": \"Create an API with authentication and database access.\",\n  \"deadline\": \"2026-12-01T23:59:00Z\",\n  \"maximum_score\": 100\n}" },
+            "url": "{{baseUrl}}/classes/{{classId}}/assignments"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const response = pm.response.json();",
+                "if (response.success && response.data?.id) {",
+                "  pm.collectionVariables.set('assignmentId', response.data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get assignment",
+          "request": { "method": "GET", "url": "{{baseUrl}}/assignments/{{assignmentId}}" }
+        },
+        {
+          "name": "Update assignment (assigned mentor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Updated instructions\",\n  \"maximum_score\": 100\n}" },
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}"
+          }
+        },
+        {
+          "name": "Delete assignment (assigned mentor)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/assignments/{{assignmentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Submissions",
+      "item": [
+        {
+          "name": "Submit assignment (member)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"I completed the assignment.\",\n  \"repository_url\": \"https://github.com/example/project\"\n}" },
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const response = pm.response.json();",
+                "if (response.success && response.data?.id) {",
+                "  pm.collectionVariables.set('submissionId', response.data.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get my submission (member)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions/me" }
+        },
+        {
+          "name": "Update my submission before deadline (member)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Updated work\",\n  \"repository_url\": \"https://github.com/example/project\"\n}" },
+            "url": "{{baseUrl}}/submissions/{{submissionId}}"
+          }
+        },
+        {
+          "name": "List submissions (assigned mentor)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions" }
+        },
+        {
+          "name": "Review submission (assigned mentor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"score\": 95,\n  \"feedback\": \"Good work.\"\n}" },
+            "url": "{{baseUrl}}/submissions/{{submissionId}}/review"
+          }
+        }
+      ]
+    }
+  ]
+}

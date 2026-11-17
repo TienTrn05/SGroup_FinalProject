@@ -7,9 +7,10 @@ REST API cho nền tảng quản lý lớp học và quá trình học tập n�
 - Đăng ký Member, đăng nhập, JWT access/refresh token và xem profile.
 - Admin quản lý user, class và membership.
 - Mentor được gán quản lý lesson trong lớp; Member đã tham gia lớp xem lesson và theo dõi tiến độ.
+- Mentor tạo/quản lý assignment; member đã tham gia lớp nộp bài, cập nhật bài trước deadline và xem điểm/nhận xét.
 - Upload và xóa ảnh qua Cloudflare R2.
 
-Assignment, Submission, review, migration/seed và test tự động chưa được triển khai.
+Assignment/Submission có API và demo seed. Migration tạo hai bảng này nằm tại `src/migrations/001_assignments_submissions.sql`; các bảng nền như `users` và `classes` cần có sẵn.
 
 ## Công nghệ
 
@@ -59,11 +60,11 @@ Hai JWT secret phải khác nhau, mỗi secret dài ít nhất 32 byte. Thời h
 
 ### 3. Chuẩn bị database
 
-Cần có PostgreSQL database với các bảng mà ứng dụng đang dùng: `users`, `classes`, `class_members`, `lessons`, `lesson_progress`, `user_images`. Repository hiện chưa có schema SQL, migration hoặc seed; hãy đối chiếu database với sơ đồ ERD dưới đây và các câu query trong `src/repository/`.
+Với database mới, tạo database theo `DB_NAME` trong `.env`, mở Query Tool của database đó trong pgAdmin, rồi chạy lần lượt `src/migrations/000_initial_schema.sql` và `src/migrations/001_assignments_submissions.sql`. Sau khi đã tạo đủ bảng, nạp dữ liệu demo bằng `npm run db:seed`. Đây là các file SQL chạy thủ công; project chưa có lệnh migration tự động.
 
 ## ERD
 
-Sơ đồ gồm các bảng đang được code sử dụng. `ASSIGNMENTS` và `SUBMISSIONS` là phần dự kiến, chưa triển khai.
+Sơ đồ gồm các bảng đang được code sử dụng. Assignment/Submission được tạo bằng migration riêng; các bảng nền cần được chuẩn bị trước.
 
 ```mermaid
 erDiagram
@@ -75,10 +76,11 @@ erDiagram
     LESSONS ||--o{ LESSON_PROGRESS : has
     USERS ||--o{ LESSON_PROGRESS : completes
     USERS ||--o{ USER_IMAGES : owns
+    USERS ||--o{ AUTH_SESSIONS : has
     CLASSES ||--o{ ASSIGNMENTS : contains
-    USERS ||--o{ ASSIGNMENTS : creates
     ASSIGNMENTS ||--o{ SUBMISSIONS : receives
     USERS ||--o{ SUBMISSIONS : submits
+    USERS ||--o{ SUBMISSIONS : reviews
 
     USERS {
         integer id PK
@@ -125,6 +127,13 @@ erDiagram
         text image_url
         timestamp created_at
     }
+    AUTH_SESSIONS {
+        uuid id PK
+        integer user_id FK
+        timestamp expires_at
+        timestamp revoked_at
+        timestamp created_at
+    }
     ASSIGNMENTS {
         integer id PK
         integer class_id FK
@@ -132,7 +141,6 @@ erDiagram
         text description
         timestamp deadline
         numeric maximum_score
-        integer created_by FK
     }
     SUBMISSIONS {
         integer id PK
@@ -144,6 +152,7 @@ erDiagram
         numeric score
         text feedback
         timestamp reviewed_at
+        integer reviewed_by FK
     }
 ```
 
@@ -160,9 +169,18 @@ Các endpoint được mount từ `/`. Endpoint cần đăng nhập dùng header
 | ClassMember | `GET/POST /classes/:classId/members`, `DELETE /classes/:classId/members/:memberId` | Admin hoặc mentor xem danh sách; Admin thay đổi |
 | Lesson | `GET/POST /classes/:classId/lessons`, `GET/PATCH/DELETE /lessons/:lessonId` | Mentor quản lý; mentor và Member đã tham gia xem |
 | Progress | `POST /lessons/:lessonId/complete`, `GET /classes/:classId/progress` | Member đã tham gia lớp |
+| Assignment | `GET/POST /classes/:classId/assignments`, `GET/PATCH/DELETE /assignments/:assignmentId` | Mentor lớp tạo/sửa/xóa; mentor và member trong lớp xem |
+| Submission | `POST /assignments/:assignmentId/submissions`, `GET /assignments/:assignmentId/submissions/me`, `PATCH /submissions/:submissionId` | Member đã tham gia lớp; sửa trước deadline và trước khi được chấm |
+| Submission | `GET /assignments/:assignmentId/submissions`, `PATCH /submissions/:submissionId/review` | Mentor được gán cho lớp |
 | Upload ảnh | `POST /upload/users/:id/image`, `POST /upload/users/:id/images`, `DELETE /upload/users/:id/images/:imageId` | Cloudflare R2 |
 
 Upload ảnh hiện chưa được gắn authentication/authorization hoặc kiểm tra quyền sở hữu user ID. Chỉ sử dụng các endpoint này trong môi trường đáng tin cậy cho đến khi kiểm tra quyền được bổ sung. Mỗi file tối đa 5 MB; chấp nhận JPEG, PNG, WebP và GIF.
+
+### Dùng Postman với Assignment/Submission
+
+Import collection `postman/SGroup-Assignments-Submissions.postman_collection.json`. Đặt biến `baseUrl` (mặc định `http://localhost:3000`), chạy request đăng nhập để collection tự lưu access token, rồi chạy `Get my classes` để lấy `classId`. Collection tự lưu `assignmentId` và `submissionId` sau khi tạo mới; có sẵn request tạo/xem/sửa/xóa assignment, nộp/cập nhật bài và chấm bài. Nếu đang dùng Postman Web để gọi server local, chọn Postman Desktop Agent.
+
+Để tạo dữ liệu demo cục bộ, `npm run db:seed` tạo các tài khoản `admin.demo@example.com`, `mentor.demo@example.com`, `member1.demo@example.com`, `member2.demo@example.com`, `member3.demo@example.com` với mật khẩu mặc định `SamplePassword123!`. Chỉ dùng thông tin đăng nhập mẫu ở môi trường local/dev.
 
 ### 4. Chạy server
 
@@ -195,8 +213,9 @@ src/
 |---|---|
 | `npm start` | Chạy API |
 | `npm run dev` | Chạy API ở chế độ watch |
+| `npm run db:seed` | Tạo dữ liệu học tập demo (cần schema đã có sẵn) |
 | `npm test` | Gọi Node test runner; hiện repository chưa có test file |
 
 ## Trạng thái
 
-Đã có authentication, User, Class, ClassMember, Lesson, LessonProgress và upload ảnh. Chưa có Assignment/Submission, kiểm thử tự động, OpenAPI/Swagger, Docker hoặc health endpoint. Không có tài khoản Admin mặc định; đăng ký công khai chỉ tạo Member, nên cần tạo Admin qua quy trình quản trị database đáng tin cậy.
+Đã có authentication, User, Class, ClassMember, Lesson, LessonProgress, Assignment, Submission và upload ảnh. Các file SQL khởi tạo schema cần được chạy thủ công. Chưa có kiểm thử tự động, OpenAPI/Swagger, Docker hoặc health endpoint. Không có tài khoản Admin mặc định ngoài dữ liệu demo; đăng ký công khai chỉ tạo Member.
