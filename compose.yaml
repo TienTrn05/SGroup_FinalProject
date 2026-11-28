@@ -1,5 +1,7 @@
 services:
   api:
+    container_name: sgroup-api
+    image: tientran05/sgroup:v1.3
     build:
       context: .
       dockerfile: Dockerfile
