@@ -1,0 +1,11 @@
+# Only application source and dependency manifests enter the build context.
+**
+!package.json
+!package-lock.json
+!src/
+!src/**
+
+# Keep local dependencies and environment files out, including inside src.
+**/node_modules
+**/.env
+**/.env.*

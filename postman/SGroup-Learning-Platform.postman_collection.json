@@ -1,0 +1,2078 @@
+{
+  "info": {
+    "name": "S-Group Learning Platform - Complete API",
+    "description": "Complete collection for the Express routes currently mounted in src/route/route.js. 38 distinct method/path combinations; 40 requests because login has three account examples. All paths are mounted directly under baseUrl, without an /api prefix.\n\nSETUP: Start the backend with npm start. For a fresh database, apply src/migrations/000_initial_schema.sql and src/migrations/001_assignments_submissions.sql, then optionally run npm run db:seed. Demo accounts exist only after seeding. Defaults match the seed: admin.demo@example.com, mentor.demo@example.com and member1.demo@example.com; password SamplePassword123!. Existing seed accounts retain their existing passwords. Change the credential variables if needed.\n\nIMPORT: Import this JSON as a Postman Collection. No environment file is required. Set baseUrl in collection Variables (default http://localhost:3000; no trailing slash). Use the Desktop Agent for a local API from Postman Web. Keep token and ID variable names in collection scope; same-named environment variables override them.\n\nAUTHENTICATION: Run Login as Admin, Login as Mentor and Login as Member. Each saves separate access/refresh tokens and user IDs. Requests explicitly use the required account token; Get Current User and List Accessible Classes use the active accessToken from the latest login. To refresh or log out a particular account, run that account login first. Refresh updates the active account access token; logout revokes that session and clears its local tokens.\n\nRECOMMENDED MANUAL FLOW: Log in all three accounts -> Classes / Create Class (saves classId, assigned to mentorId) -> Class Members / Add Member to Class (memberId comes from member login) -> Lessons / Create Lesson -> Lesson Progress / Complete Lesson and Get My Class Progress -> Assignments / Create Assignment -> Submissions / Submit Assignment, Get My Submission, Update My Submission, List Assignment Submissions, Review Submission. You can also use Get/List/Update requests in each module. Register Member and Users CRUD are independent examples.\n\nEXISTING DATA: Set classId, lessonId, assignmentId and submissionId manually, or use the list/get requests. List requests select the first result only when the corresponding ID is empty. Select a class whose mentor_id matches mentorId and whose enrolled members include memberId. When changing class or assignment manually, clear dependent IDs. For an existing class, List Class Lessons computes the next available lessonOrderIndex. A seeded member may already have submitted a seeded assignment (409); create a new assignment for the submission flow.\n\nVARIABLES: userId targets the user created by Users / Create User; memberId is the enrolled member account and is saved by Login as Member; mentorId is saved by Login as Mentor. uploadUserId is saved by member login and must remain the owner of imageId. Register Member saves registeredMemberId and registrationEmail without replacing the demo member account. Created resource IDs are saved from data.id. No real credentials or tokens are included.\n\nREQUEST BODIES: Member enrollment uses camelCase memberId. Class fields use start_date, end_date, mentor_id. Lessons use order_index. Assignments use maximum_score. Submissions use repository_url. Only ADMIN and MEMBER are valid user roles; there is no MENTOR role. A class mentor is selected through mentor_id. Admin has no automatic override for mentor-only lesson/assignment/submission operations.\n\nUPLOADS: Configure Cloudflare R2 on the backend. Select a local file for image or up to five files for images in Body / form-data. Accepted formats: JPEG, PNG, WebP, GIF; maximum 5 MB per file. Postman generates the multipart Content-Type boundary. The upload routes currently have no authentication middleware, so they explicitly use No Auth here. They still require an existing user ID.\n\nEXECUTION: This is a manual API toolbox, not an ordered full-collection Runner workflow. Run delete requests and Logout only after dependent operations are finished. Delete Class cascades its lessons, assignments, submissions, memberships and progress under the supplied migrations; Delete Assignment cascades submissions; Delete Lesson cascades its progress. Delete User may return 409 if referenced. Update My Submission must run before review and before deadline. Create Assignment generates a fresh deadline seven days ahead. Expected HTTP status, JSON content type and success are asserted on every request. These are success examples; 400/401/403/404/409 responses fail their assertions and should be inspected for the server message.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin.demo@example.com",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "SamplePassword123!",
+      "type": "string"
+    },
+    {
+      "key": "mentorEmail",
+      "value": "mentor.demo@example.com",
+      "type": "string"
+    },
+    {
+      "key": "mentorPassword",
+      "value": "SamplePassword123!",
+      "type": "string"
+    },
+    {
+      "key": "memberEmail",
+      "value": "member1.demo@example.com",
+      "type": "string"
+    },
+    {
+      "key": "memberPassword",
+      "value": "SamplePassword123!",
+      "type": "string"
+    },
+    {
+      "key": "registrationEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registrationPassword",
+      "value": "SamplePassword123!",
+      "type": "string"
+    },
+    {
+      "key": "registeredMemberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "SamplePassword123!",
+      "type": "string"
+    },
+    {
+      "key": "activeSession",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminRefreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorRefreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberRefreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "classId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lessonId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lessonOrderIndex",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "assignmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submissionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "imageId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Register a MEMBER, manage sessions and retrieve the active user. Login as each account before using role-specific modules.",
+      "item": [
+        {
+          "name": "Register Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Creates a new MEMBER with a unique email on each send. Accepts name, email and password only. Saves registeredMemberId; does not return tokens. To log in as this user, copy registrationEmail and registrationPassword into memberEmail and memberPassword, then run Login as Member.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Registered Member\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('registrationEmail', 'postman.register.' + Date.now() + '.' + Math.floor(Math.random() * 1000000) + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('registeredMemberId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('registeredMemberId', String(payload.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Uses adminEmail and adminPassword. Saves the admin session and makes it the active session for Get Current User, Refresh Access Token and Logout. ",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code === 200 && payload.success) {",
+                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.user.id).to.exist;",
+                  "  });",
+                  "  pm.collectionVariables.set('adminAccessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('adminRefreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('adminId', String(payload.data.user.id));",
+                  "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('activeSession', 'admin');",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Mentor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Uses mentorEmail and mentorPassword. Saves the mentor session and makes it the active session for Get Current User, Refresh Access Token and Logout. Mentor is a class assignment (mentor_id); the demo mentor has database role MEMBER.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{mentorEmail}}\",\n  \"password\": \"{{mentorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code === 200 && payload.success) {",
+                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.user.id).to.exist;",
+                  "  });",
+                  "  pm.collectionVariables.set('mentorAccessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('mentorRefreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('mentorId', String(payload.data.user.id));",
+                  "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('activeSession', 'mentor');",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Uses memberEmail and memberPassword. Saves the member session and makes it the active session for Get Current User, Refresh Access Token and Logout. ",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code === 200 && payload.success) {",
+                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data.user.id).to.exist;",
+                  "  });",
+                  "  pm.collectionVariables.set('memberAccessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('memberRefreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('memberId', String(payload.data.user.id));",
+                  "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
+                  "  pm.collectionVariables.set('activeSession', 'member');",
+                  "  pm.collectionVariables.set('uploadUserId', String(payload.data.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Uses accessToken from the latest login (the active session)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Uses the active refreshToken. The backend returns a new accessToken only; the refresh token stays unchanged.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (pm.response.code === 200 && payload.success && payload.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
+                  "  const role = pm.collectionVariables.get('activeSession');",
+                  "  if (role) pm.collectionVariables.set(role + 'AccessToken', payload.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Run last. Revokes the active refresh-token session, invalidating its access tokens too. Other account sessions remain available.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (pm.response.code === 200 && payload.success) {",
+                  "  const role = pm.collectionVariables.get('activeSession');",
+                  "  if (role) {",
+                  "    pm.collectionVariables.set(role + 'AccessToken', '');",
+                  "    pm.collectionVariables.set(role + 'RefreshToken', '');",
+                  "  }",
+                  "  ['accessToken', 'refreshToken', 'activeSession'].forEach(key => pm.collectionVariables.set(key, ''));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "All endpoints require ADMIN. userId targets a separate user created by this module; it does not overwrite memberId or mentorId.",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "description": "Returns all users. Does not change any selected user ID.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "description": "Creates a separate test user and saves userId. Allowed roles: ADMIN, MEMBER; omitted role defaults to MEMBER. Password length: 8-128 characters. Email is regenerated on each send.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test User\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"role\": \"MEMBER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userEmail', 'postman.user.' + Date.now() + '.' + Math.floor(Math.random() * 1000000) + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('userId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('userId', String(payload.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Uses userId from Create User, or set an existing ID manually.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "At least one of name, email, password or role is required. Only ADMIN and MEMBER are valid roles.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Updated User\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "Run after testing this user. Existing references can cause 409 Conflict.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Classes",
+      "description": "Authenticated users list accessible classes; ADMIN creates, updates and deletes. Create Class assigns mentorId and saves classId.",
+      "item": [
+        {
+          "name": "List Accessible Classes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes",
+            "description": "Uses the active login. ADMIN sees all classes; other users see classes they mentor or belong to. Saves the first classId only if classId is empty. Check the class mentor and enrollment before using mentor/member requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (payload.success && Array.isArray(payload.data) && payload.data.length && !pm.collectionVariables.get('classId')) pm.collectionVariables.set('classId', String(payload.data[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes",
+            "description": "Requires Login as Admin and Login as Mentor. Saves classId, clears lessonId, assignmentId and submissionId, and resets lessonOrderIndex to 1. Dates use YYYY-MM-DD with start_date <= end_date. mentor_id must identify an existing user.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Backend Class {{$timestamp}}\",\n  \"description\": \"Class created from the complete Postman collection.\",\n  \"start_date\": \"{{classStartDate}}\",\n  \"end_date\": \"{{classEndDate}}\",\n  \"mentor_id\": \"{{mentorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('classStartDate', new Date().toISOString().slice(0, 10));",
+                  "pm.variables.set('classEndDate', new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('classId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('classId', String(payload.data.id));",
+                  "}",
+                  "if (pm.response.code === 201 && payload.success) { ['lessonId', 'assignmentId', 'submissionId'].forEach(key => pm.collectionVariables.set(key, '')); pm.collectionVariables.set('lessonOrderIndex', '1'); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Class",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}",
+            "description": "ADMIN can view any class. The backend also allows its assigned mentor or an enrolled member with their access token.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Class",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}",
+            "description": "Allowed fields: name, description, start_date, end_date, mentor_id. At least one field is required.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated class description from Postman.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Class",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}",
+            "description": "Run last for this class. With the supplied migrations, deleting a class also deletes its memberships, lessons/progress, assignments/submissions.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Class Members",
+      "description": "ADMIN changes enrollment. ADMIN or the assigned mentor lists members. memberId is the user ID, not the class_members row ID.",
+      "item": [
+        {
+          "name": "Add Member to Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/members",
+            "description": "Enrolls the member account from Login as Member. Only role MEMBER can be enrolled. Duplicate enrollment returns 409.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Class Members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/members",
+            "description": "Uses the assigned mentor token. ADMIN is also allowed. Does not replace memberId.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove Member from Class",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/members/{{memberId}}",
+            "description": "Run after member operations. Removes enrollment only; existing submissions and progress remain, but the user loses enrolled-member access.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lessons",
+      "description": "Assigned mentor creates, updates and deletes. The assigned mentor and enrolled MEMBER users can read.",
+      "item": [
+        {
+          "name": "List Class Lessons",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/lessons",
+            "description": "Saves the first lessonId only if empty, and sets lessonOrderIndex to max(order_index) + 1 for the next Create Lesson.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (payload.success && Array.isArray(payload.data)) {",
+                  "  if (payload.data.length && !pm.collectionVariables.get('lessonId')) pm.collectionVariables.set('lessonId', String(payload.data[0].id));",
+                  "  pm.collectionVariables.set('lessonOrderIndex', String(Math.max(0, ...payload.data.map(item => Number(item.order_index))) + 1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Lesson",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/lessons",
+            "description": "Requires title and a positive order_index unique within this class; content is optional. Saves lessonId and increments lessonOrderIndex for the next create. For an existing class, run List Class Lessons first.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Introduction to Express\",\n  \"content\": \"Learn routes, middleware and controllers.\",\n  \"order_index\": \"{{lessonOrderIndex}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('lessonId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('lessonId', String(payload.data.id));",
+                  "}",
+                  "if (pm.response.code === 201 && payload.success) pm.collectionVariables.set('lessonOrderIndex', String(Number(payload.data.order_index) + 1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Lesson",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons/{{lessonId}}",
+            "description": "Reads a lesson as the enrolled member; the assigned mentor is also allowed.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Lesson",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons/{{lessonId}}",
+            "description": "Allowed fields: title, content, order_index. At least one field is required.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Introduction to Express - Updated\",\n  \"content\": \"Updated lesson content.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Lesson",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons/{{lessonId}}",
+            "description": "Run after progress tests. Deleting a lesson also deletes its progress under the supplied schema.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lesson Progress",
+      "description": "Only enrolled users with role MEMBER can complete lessons and view their own class progress.",
+      "item": [
+        {
+          "name": "Complete Lesson",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons/{{lessonId}}/complete",
+            "description": "Accepts no body or an empty JSON object. The completion belongs to the authenticated member.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get My Class Progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/progress",
+            "description": "Returns totalLessons, completedLessons and progress (percentage) for the authenticated member.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (payload.success) pm.test('Progress percentage is within range', () => pm.expect(payload.data.progress).to.be.within(0, 100));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assignments",
+      "description": "Assigned mentor manages assignments. The assigned mentor and enrolled MEMBER users can read them.",
+      "item": [
+        {
+          "name": "List Class Assignments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/assignments",
+            "description": "Saves the first assignmentId only if no assignmentId is selected. Seeded assignments may already have submissions.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "if (payload.success && Array.isArray(payload.data) && payload.data.length && !pm.collectionVariables.get('assignmentId')) pm.collectionVariables.set('assignmentId', String(payload.data[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classes/{{classId}}/assignments",
+            "description": "Requires title and maximum_score (> 0 and <= 999.99). description and ISO 8601 deadline are optional/nullable. The deadline is generated seven days ahead on each send. Saves assignmentId and clears submissionId.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Build an Express REST API {{$timestamp}}\",\n  \"description\": \"Implement authentication and database access.\",\n  \"deadline\": \"{{assignmentDeadline}}\",\n  \"maximum_score\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('assignmentDeadline', new Date(Date.now() + 7 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('assignmentId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('assignmentId', String(payload.data.id));",
+                  "}",
+                  "if (pm.response.code === 201 && payload.success) pm.collectionVariables.set('submissionId', '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Assignment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}",
+            "description": "Reads the selected assignment as an enrolled member. The assigned mentor can also read.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Assignment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}",
+            "description": "Allowed fields: title, description, deadline, maximum_score. At least one field is required.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated instructions: include API documentation and examples.\",\n  \"maximum_score\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Assignment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}",
+            "description": "Run after submission/review tests. Under the supplied schema, deleting an assignment also deletes its submissions.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Submissions",
+      "description": "Enrolled MEMBER submits and updates their own work; assigned mentor lists and reviews. Update before review and before the assignment deadline.",
+      "item": [
+        {
+          "name": "Submit Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions",
+            "description": "Requires non-empty content, repository_url, or both. repository_url must be an HTTP(S) URL of at most 500 characters. One submission per assignment/member; duplicate or past-deadline submissions return 409. Saves submissionId.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"I completed the REST API assignment.\",\n  \"repository_url\": \"https://github.com/example/sgroup-api\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('submissionId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('submissionId', String(payload.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get My Submission",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions/me",
+            "description": "Gets the authenticated member submission; returns 404 if they have not submitted. Saves submissionId.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('submissionId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('submissionId', String(payload.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update My Submission",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/submissions/{{submissionId}}",
+            "description": "Only the submission owner may update, while enrolled, before deadline and before review. Reviewed or past-deadline submissions return 409.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{memberAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated implementation with validation and error handling.\",\n  \"repository_url\": \"https://github.com/example/sgroup-api\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Assignment Submissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/assignments/{{assignmentId}}/submissions",
+            "description": "Only the assigned mentor can list submissions. Does not replace submissionId, so the review targets the member selected above.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review Submission",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/submissions/{{submissionId}}/review",
+            "description": "score is required, >= 0 and <= the assignment maximum_score (also <= 999.99). feedback is optional/nullable. After review the member cannot update this submission.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mentorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 95,\n  \"feedback\": \"Good work. Add more validation examples.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User Images",
+      "description": "R2 must be configured. These routes currently use No Auth. uploadUserId defaults to the member account after member login. Select local files in Body / form-data.",
+      "item": [
+        {
+          "name": "Upload Single User Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/upload/users/{{uploadUserId}}/image",
+            "description": "Required file field: image. Select a local file before sending. Saves imageId from data.id. Leave Content-Type to Postman.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select one JPEG, PNG, WebP or GIF file, at most 5 MB."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('imageId is returned', () => pm.expect(payload.data.id).to.exist);",
+                  "  if (payload.data.id) pm.collectionVariables.set('imageId', String(payload.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload Multiple User Images",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/upload/users/{{uploadUserId}}/images",
+            "description": "Required file field: images. Select up to five local files in this file field. Saves the first returned imageId for Delete User Image. Other returned image IDs can be copied manually.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select 1-5 JPEG, PNG, WebP or GIF files, each at most 5 MB."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
+                  "",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {",
+                  "  pm.test('imageId is returned', () => pm.expect(payload.data[0].id).to.exist);",
+                  "  if (payload.data[0].id) pm.collectionVariables.set('imageId', String(payload.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete User Image",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/upload/users/{{uploadUserId}}/images/{{imageId}}",
+            "description": "Deletes the selected image from R2 and the database. imageId must belong to uploadUserId. A mismatched owner/image returns 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "const payload = pm.response.json();",
+                  "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
