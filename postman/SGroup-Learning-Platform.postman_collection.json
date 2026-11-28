@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "S-Group Learning Platform - Complete API",
-    "description": "Complete collection for the Express routes currently mounted in src/route/route.js. 38 distinct method/path combinations; 40 requests because login has three account examples. All paths are mounted directly under baseUrl, without an /api prefix.\n\nSETUP: Start the backend with npm start. For a fresh database, apply src/migrations/000_initial_schema.sql and src/migrations/001_assignments_submissions.sql, then optionally run npm run db:seed. Demo accounts exist only after seeding. Defaults match the seed: admin.demo@example.com, mentor.demo@example.com and member1.demo@example.com; password SamplePassword123!. Existing seed accounts retain their existing passwords. Change the credential variables if needed.\n\nIMPORT: Import this JSON as a Postman Collection. No environment file is required. Set baseUrl in collection Variables (default http://localhost:3000; no trailing slash). Use the Desktop Agent for a local API from Postman Web. Keep token and ID variable names in collection scope; same-named environment variables override them.\n\nAUTHENTICATION: Run Login as Admin, Login as Mentor and Login as Member. Each saves separate access/refresh tokens and user IDs. Requests explicitly use the required account token; Get Current User and List Accessible Classes use the active accessToken from the latest login. To refresh or log out a particular account, run that account login first. Refresh updates the active account access token; logout revokes that session and clears its local tokens.\n\nRECOMMENDED MANUAL FLOW: Log in all three accounts -> Classes / Create Class (saves classId, assigned to mentorId) -> Class Members / Add Member to Class (memberId comes from member login) -> Lessons / Create Lesson -> Lesson Progress / Complete Lesson and Get My Class Progress -> Assignments / Create Assignment -> Submissions / Submit Assignment, Get My Submission, Update My Submission, List Assignment Submissions, Review Submission. You can also use Get/List/Update requests in each module. Register Member and Users CRUD are independent examples.\n\nEXISTING DATA: Set classId, lessonId, assignmentId and submissionId manually, or use the list/get requests. List requests select the first result only when the corresponding ID is empty. Select a class whose mentor_id matches mentorId and whose enrolled members include memberId. When changing class or assignment manually, clear dependent IDs. For an existing class, List Class Lessons computes the next available lessonOrderIndex. A seeded member may already have submitted a seeded assignment (409); create a new assignment for the submission flow.\n\nVARIABLES: userId targets the user created by Users / Create User; memberId is the enrolled member account and is saved by Login as Member; mentorId is saved by Login as Mentor. uploadUserId is saved by member login and must remain the owner of imageId. Register Member saves registeredMemberId and registrationEmail without replacing the demo member account. Created resource IDs are saved from data.id. No real credentials or tokens are included.\n\nREQUEST BODIES: Member enrollment uses camelCase memberId. Class fields use start_date, end_date, mentor_id. Lessons use order_index. Assignments use maximum_score. Submissions use repository_url. Only ADMIN and MEMBER are valid user roles; there is no MENTOR role. A class mentor is selected through mentor_id. Admin has no automatic override for mentor-only lesson/assignment/submission operations.\n\nUPLOADS: Configure Cloudflare R2 on the backend. Select a local file for image or up to five files for images in Body / form-data. Accepted formats: JPEG, PNG, WebP, GIF; maximum 5 MB per file. Postman generates the multipart Content-Type boundary. The upload routes currently have no authentication middleware, so they explicitly use No Auth here. They still require an existing user ID.\n\nEXECUTION: This is a manual API toolbox, not an ordered full-collection Runner workflow. Run delete requests and Logout only after dependent operations are finished. Delete Class cascades its lessons, assignments, submissions, memberships and progress under the supplied migrations; Delete Assignment cascades submissions; Delete Lesson cascades its progress. Delete User may return 409 if referenced. Update My Submission must run before review and before deadline. Create Assignment generates a fresh deadline seven days ahead. Expected HTTP status, JSON content type and success are asserted on every request. These are success examples; 400/401/403/404/409 responses fail their assertions and should be inspected for the server message.",
+    "description": "Complete collection for the Express routes currently mounted in src/route/route.js. 38 distinct method/path combinations; 40 requests because login has three account examples. All paths are mounted directly under baseUrl, without an /api prefix.\n\nSETUP: Start the backend with npm start. For a fresh database, apply src/migrations/000_initial_schema.sql and src/migrations/001_assignments_submissions.sql, then optionally run npm run db:seed. Demo accounts exist only after seeding. Defaults match the seed: admin.demo@example.com, mentor.demo@example.com and member1.demo@example.com; password SamplePassword123!. Existing seed accounts retain their existing passwords. Change the credential variables if needed.\n\nIMPORT: Import this JSON as a Postman Collection. No environment file is required. Set baseUrl in collection Variables (default http://localhost:3000; no trailing slash). Use the Desktop Agent for a local API from Postman Web. Keep token and ID variable names in collection scope; same-named environment variables override them.\n\nAUTHENTICATION: Login returns user and accessToken in JSON, and sets refreshToken in an HttpOnly cookie (Path=/auth, SameSite=Strict, Secure in production). Keep the Postman cookie jar enabled. Login scripts save separate access tokens and user IDs; no refresh token is stored in collection variables. The latest login replaces the refresh cookie for this host/path. Log in as the desired account immediately before Refresh Access Token or Logout. Both send an empty JSON object and authenticate only through the cookie jar. Refresh updates the active account access token without renewing the cookie. Access tokens contain the signed user ID and role and expire after 5 minutes with the recommended configuration. Ordinary authentication does not query the database. The /users routes and class/enrollment administration recheck the active session and current role in the database. Logout revokes that session, expires its cookie and clears its local access token; refresh and sensitive routes are blocked immediately, while copies of issued access tokens remain usable on ordinary routes until expiry. Other sessions remain active; use separate clients/cookie jars when testing simultaneous sessions. Production cookies require HTTPS.\n\nRECOMMENDED MANUAL FLOW: Log in all three accounts -> Classes / Create Class (saves classId, assigned to mentorId) -> Class Members / Add Member to Class (memberId comes from member login) -> Lessons / Create Lesson -> Lesson Progress / Complete Lesson and Get My Class Progress -> Assignments / Create Assignment -> Submissions / Submit Assignment, Get My Submission, Update My Submission, List Assignment Submissions, Review Submission. You can also use Get/List/Update requests in each module. Register Member and Users CRUD are independent examples.\n\nEXISTING DATA: Set classId, lessonId, assignmentId and submissionId manually, or use the list/get requests. List requests select the first result only when the corresponding ID is empty. Select a class whose mentor_id matches mentorId and whose enrolled members include memberId. When changing class or assignment manually, clear dependent IDs. For an existing class, List Class Lessons computes the next available lessonOrderIndex. A seeded member may already have submitted a seeded assignment (409); create a new assignment for the submission flow.\n\nVARIABLES: userId targets the user created by Users / Create User; memberId is the enrolled member account and is saved by Login as Member; mentorId is saved by Login as Mentor. uploadUserId is saved by member login and must remain the owner of imageId. Register Member saves registeredMemberId and registrationEmail without replacing the demo member account. Created resource IDs are saved from data.id. No real credentials or tokens are included.\n\nREQUEST BODIES: Member enrollment uses camelCase memberId. Class fields use start_date, end_date, mentor_id. Lessons use order_index. Assignments use maximum_score. Submissions use repository_url. Only ADMIN and MEMBER are valid user roles; there is no MENTOR role. A class mentor is selected through mentor_id. Admin has no automatic override for mentor-only lesson/assignment/submission operations.\n\nUPLOADS: Configure Cloudflare R2 on the backend. Select a local file for image or up to five files for images in Body / form-data. Accepted formats: JPEG, PNG, WebP, GIF; maximum 5 MB per file. Postman generates the multipart Content-Type boundary. The upload routes currently have no authentication middleware, so they explicitly use No Auth here. They still require an existing user ID.\n\nEXECUTION: This is a manual API toolbox, not an ordered full-collection Runner workflow. Run delete requests and Logout only after dependent operations are finished. Delete Class cascades its lessons, assignments, submissions, memberships and progress under the supplied migrations; Delete Assignment cascades submissions; Delete Lesson cascades its progress. Delete User may return 409 if referenced. Update My Submission must run before review and before deadline. Create Assignment generates a fresh deadline seven days ahead. Expected HTTP status, JSON content type and success are asserted on every request. These are success examples; 400/401/403/404/409 responses fail their assertions and should be inspected for the server message.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -86,17 +86,7 @@
       "type": "string"
     },
     {
-      "key": "refreshToken",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "adminAccessToken",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "adminRefreshToken",
       "value": "",
       "type": "string"
     },
@@ -111,22 +101,12 @@
       "type": "string"
     },
     {
-      "key": "mentorRefreshToken",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "mentorId",
       "value": "",
       "type": "string"
     },
     {
       "key": "memberAccessToken",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "memberRefreshToken",
       "value": "",
       "type": "string"
     },
@@ -254,7 +234,7 @@
               }
             ],
             "url": "{{baseUrl}}/auth/login",
-            "description": "Uses adminEmail and adminPassword. Saves the admin session and makes it the active session for Get Current User, Refresh Access Token and Logout. ",
+            "description": "Uses adminEmail and adminPassword. Saves the admin session and makes it the active session for Get Current User, Refresh Access Token and Logout.  Refresh token is set only in an HttpOnly cookie managed by the Postman cookie jar; login replaces the current refresh cookie for this host/path.",
             "auth": {
               "type": "noauth"
             },
@@ -280,19 +260,24 @@
                   "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
                   "",
                   "if (pm.response.code === 200 && payload.success) {",
-                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "  pm.test('Login returns access token and user, without exposing refresh token', () => {",
                   "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
-                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data).not.to.have.property('refreshToken');",
                   "    pm.expect(payload.data.user.id).to.exist;",
                   "  });",
                   "  pm.collectionVariables.set('adminAccessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('adminRefreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('adminId', String(payload.data.user.id));",
                   "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('activeSession', 'admin');",
                   "  ",
-                  "}"
+                  "}",
+                  "pm.test('Login sets an HttpOnly refresh cookie', () => {",
+                  "  const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(cookie).to.match(/^refreshToken=/);",
+                  "  pm.expect(cookie).to.include('HttpOnly');",
+                  "  pm.expect(cookie).to.include('Path=/auth');",
+                  "  pm.expect(cookie).to.include('SameSite=Strict');",
+                  "});"
                 ]
               }
             }
@@ -313,7 +298,7 @@
               }
             ],
             "url": "{{baseUrl}}/auth/login",
-            "description": "Uses mentorEmail and mentorPassword. Saves the mentor session and makes it the active session for Get Current User, Refresh Access Token and Logout. Mentor is a class assignment (mentor_id); the demo mentor has database role MEMBER.",
+            "description": "Uses mentorEmail and mentorPassword. Saves the mentor session and makes it the active session for Get Current User, Refresh Access Token and Logout. Mentor is a class assignment (mentor_id); the demo mentor has database role MEMBER. Refresh token is set only in an HttpOnly cookie managed by the Postman cookie jar; login replaces the current refresh cookie for this host/path.",
             "auth": {
               "type": "noauth"
             },
@@ -339,19 +324,24 @@
                   "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
                   "",
                   "if (pm.response.code === 200 && payload.success) {",
-                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "  pm.test('Login returns access token and user, without exposing refresh token', () => {",
                   "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
-                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data).not.to.have.property('refreshToken');",
                   "    pm.expect(payload.data.user.id).to.exist;",
                   "  });",
                   "  pm.collectionVariables.set('mentorAccessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('mentorRefreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('mentorId', String(payload.data.user.id));",
                   "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('activeSession', 'mentor');",
                   "  ",
-                  "}"
+                  "}",
+                  "pm.test('Login sets an HttpOnly refresh cookie', () => {",
+                  "  const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(cookie).to.match(/^refreshToken=/);",
+                  "  pm.expect(cookie).to.include('HttpOnly');",
+                  "  pm.expect(cookie).to.include('Path=/auth');",
+                  "  pm.expect(cookie).to.include('SameSite=Strict');",
+                  "});"
                 ]
               }
             }
@@ -372,7 +362,7 @@
               }
             ],
             "url": "{{baseUrl}}/auth/login",
-            "description": "Uses memberEmail and memberPassword. Saves the member session and makes it the active session for Get Current User, Refresh Access Token and Logout. ",
+            "description": "Uses memberEmail and memberPassword. Saves the member session and makes it the active session for Get Current User, Refresh Access Token and Logout.  Refresh token is set only in an HttpOnly cookie managed by the Postman cookie jar; login replaces the current refresh cookie for this host/path.",
             "auth": {
               "type": "noauth"
             },
@@ -398,19 +388,24 @@
                   "pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));",
                   "",
                   "if (pm.response.code === 200 && payload.success) {",
-                  "  pm.test('Login returns both tokens and a user', () => {",
+                  "  pm.test('Login returns access token and user, without exposing refresh token', () => {",
                   "    pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;",
-                  "    pm.expect(payload.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(payload.data).not.to.have.property('refreshToken');",
                   "    pm.expect(payload.data.user.id).to.exist;",
                   "  });",
                   "  pm.collectionVariables.set('memberAccessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('memberRefreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('memberId', String(payload.data.user.id));",
                   "  pm.collectionVariables.set('accessToken', payload.data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', payload.data.refreshToken);",
                   "  pm.collectionVariables.set('activeSession', 'member');",
                   "  pm.collectionVariables.set('uploadUserId', String(payload.data.user.id));",
-                  "}"
+                  "}",
+                  "pm.test('Login sets an HttpOnly refresh cookie', () => {",
+                  "  const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(cookie).to.match(/^refreshToken=/);",
+                  "  pm.expect(cookie).to.include('HttpOnly');",
+                  "  pm.expect(cookie).to.include('Path=/auth');",
+                  "  pm.expect(cookie).to.include('SameSite=Strict');",
+                  "});"
                 ]
               }
             }
@@ -459,13 +454,13 @@
               }
             ],
             "url": "{{baseUrl}}/auth/refresh",
-            "description": "Uses the active refreshToken. The backend returns a new accessToken only; the refresh token stays unchanged.",
+            "description": "Uses the HttpOnly refreshToken cookie from the cookie jar. Log in as the desired account immediately before this request. Send no token in the JSON body. Returns accessToken only, without renewing the cookie.",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -508,13 +503,13 @@
               }
             ],
             "url": "{{baseUrl}}/auth/logout",
-            "description": "Run last. Revokes the active refresh-token session, invalidating its access tokens too. Other account sessions remain available.",
+            "description": "Run last. Uses the current HttpOnly refresh cookie, revokes that session and expires its cookie. Refresh and sensitive routes are blocked immediately; issued access tokens remain usable on ordinary routes until expiry. Log in as the desired account first. Other sessions stay active; no token is accepted in the JSON body.",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -536,10 +531,15 @@
                   "  const role = pm.collectionVariables.get('activeSession');",
                   "  if (role) {",
                   "    pm.collectionVariables.set(role + 'AccessToken', '');",
-                  "    pm.collectionVariables.set(role + 'RefreshToken', '');",
                   "  }",
-                  "  ['accessToken', 'refreshToken', 'activeSession'].forEach(key => pm.collectionVariables.set(key, ''));",
-                  "}"
+                  "  ['accessToken', 'activeSession'].forEach(key => pm.collectionVariables.set(key, ''));",
+                  "}",
+                  "pm.test('Logout expires the refresh cookie', () => {",
+                  "  const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(cookie).to.match(/^refreshToken=;/);",
+                  "  pm.expect(cookie).to.include('Path=/auth');",
+                  "  pm.expect(cookie).to.include('Expires=Thu, 01 Jan 1970');",
+                  "});"
                 ]
               }
             }

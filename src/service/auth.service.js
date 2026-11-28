@@ -28,7 +28,7 @@ export class AuthService {
     }
     const { password_hash, ...publicUser } = user;
     const sessionId = randomUUID();
-    const accessToken = signToken(user.id, "access", sessionId);
+    const accessToken = signToken(user.id, "access", sessionId, user.role);
     const refreshToken = signToken(user.id, "refresh", sessionId);
     const { exp } = verifyTokenPayload(refreshToken, "refresh");
     await this.authSessionsRepository.create({
@@ -53,14 +53,19 @@ export class AuthService {
     const { sub, sid } = verifyTokenPayload(refreshToken, "refresh");
     const userId = Number(sub);
     await this.#requireActiveSession(sid, userId);
-    await this.getMe(userId);
-    return { accessToken: signToken(userId, "access", sid) };
+    const user = await this.getMe(userId);
+    return { accessToken: signToken(userId, "access", sid, user.role) };
   }
 
-  async authenticateAccessToken(accessToken) {
-    const { sub, sid } = verifyTokenPayload(accessToken, "access");
-    const userId = Number(sub);
-    await this.#requireActiveSession(sid, userId);
+  authenticateAccessToken(accessToken) {
+    // Ordinary requests trust the signed claims until this short-lived token expires.
+    const { sub, sid, role } = verifyTokenPayload(accessToken, "access");
+    return { id: Number(sub), role, sessionId: sid };
+  }
+
+  async authenticateSession(sessionId, userId) {
+    // Sensitive routes also require a live session and the current database role.
+    await this.#requireActiveSession(sessionId, userId);
     return this.getMe(userId);
   }
 

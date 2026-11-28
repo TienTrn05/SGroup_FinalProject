@@ -51,15 +51,22 @@ export const loginRules = [
   passwordRule(),
 ];
 
-const refreshTokenRules = () => [
-  onlyFields(["refreshToken"]),
-  body("refreshToken")
-    .isString()
-    .withMessage("Refresh token must be a string")
-    .bail()
-    .notEmpty()
-    .withMessage("Refresh token is required"),
+const cookieRequestRules = () => [
+  body().custom((value) => {
+    if (
+      value !== undefined &&
+      (!value ||
+        typeof value !== "object" ||
+        Array.isArray(value) ||
+        Object.keys(value).length !== 0)
+    ) {
+      throw new Error(
+        "Send no body or an empty JSON object; refresh token is read from the cookie",
+      );
+    }
+    return true;
+  }),
 ];
 
-export const refreshRules = refreshTokenRules();
-export const logoutRules = refreshTokenRules();
+export const refreshRules = cookieRequestRules();
+export const logoutRules = cookieRequestRules();

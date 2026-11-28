@@ -1,7 +1,7 @@
 import { UnauthorizedError, ForbiddenError } from "../core/error.response.js";
 import authService from "../service/auth.service.js";
 
-export const requireAuth = async (req, res, next) => {
+export const requireAuth = (req, res, next) => {
   const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "");
 
   if (!match) {
@@ -9,10 +9,24 @@ export const requireAuth = async (req, res, next) => {
   }
 
   try {
-    const user = await authService.authenticateAccessToken(match[1]);
+    const { id, role, sessionId } = authService.authenticateAccessToken(match[1]);
 
-    req.userId = user.id;
-    req.user = user;
+    req.userId = id;
+    req.user = { id, role };
+    req.sessionId = sessionId;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const requireActiveSession = async (req, res, next) => {
+  if (!req.user || !req.sessionId) {
+    return next(new UnauthorizedError());
+  }
+
+  try {
+    req.user = await authService.authenticateSession(req.sessionId, req.userId);
     return next();
   } catch (error) {
     return next(error);

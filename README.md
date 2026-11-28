@@ -45,7 +45,7 @@ DB_NAME=sgroup
 
 JWT_SECRET=replace-with-a-random-secret-at-least-32-bytes
 JWT_REFRESH_SECRET=replace-with-a-different-random-secret-at-least-32-bytes
-JWT_EXPIRES_IN=900
+JWT_EXPIRES_IN=300
 JWT_REFRESH_EXPIRES_IN=604800
 
 # Chỉ cần khi sử dụng Cloudflare R2.
@@ -162,7 +162,7 @@ Các endpoint được mount từ `/`. Endpoint cần đăng nhập dùng header
 
 | Nhóm | Endpoint | Quyền chính |
 |---|---|---|
-| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me` | Register chỉ tạo Member; profile cần đăng nhập |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | Register chỉ tạo Member; profile dùng Bearer; refresh/logout dùng cookie |
 | User | `GET/POST /users`, `GET/PATCH/DELETE /users/:id` | Admin |
 | Class | `GET /classes`, `GET /classes/:classId` | Admin xem tất cả; Member/mentor xem lớp có liên quan |
 | Class | `POST /classes`, `PATCH/DELETE /classes/:classId` | Admin |
@@ -175,6 +175,31 @@ Các endpoint được mount từ `/`. Endpoint cần đăng nhập dùng header
 | Upload ảnh | `POST /upload/users/:id/image`, `POST /upload/users/:id/images`, `DELETE /upload/users/:id/images/:imageId` | Cloudflare R2 |
 
 Upload ảnh hiện chưa được gắn authentication/authorization hoặc kiểm tra quyền sở hữu user ID. Chỉ sử dụng các endpoint này trong môi trường đáng tin cậy cho đến khi kiểm tra quyền được bổ sung. Mỗi file tối đa 5 MB; chấp nhận JPEG, PNG, WebP và GIF.
+
+### JWT access token và refresh session
+
+`POST /auth/login` trả `data.user` và `data.accessToken` trong JSON, đồng thời đặt refresh token vào cookie `refreshToken`. Cookie có `HttpOnly`, `SameSite=Strict`, `Path=/auth` và thời hạn theo `JWT_REFRESH_EXPIRES_IN`. Khi `NODE_ENV=production`, cookie bật `Secure`, nên API phải chạy qua HTTPS.
+
+Access token chứa user ID, session ID và role (`ADMIN` hoặc `MEMBER`), với thời hạn khuyến nghị 300 giây (5 phút). `requireAuth` chỉ kiểm tra JWT và gắn `req.user = { id, role }`, không đọc session/user trong DB. Các truy vấn phục vụ nghiệp vụ vẫn chạy bình thường; riêng `/auth/me` đọc user một lần để trả profile mới nhất.
+
+Các API `/users` và thao tác tạo/sửa/xóa lớp, thêm/xóa enrollment chạy thêm `requireActiveSession` trước khi kiểm tra role. Middleware này kiểm tra session và đọc user hiện tại trong DB, nên logout, xóa user hoặc hạ quyền Admin có hiệu lực ngay trên các API đó. Các API thông thường dùng role tại thời điểm cấp access token.
+
+`POST /auth/refresh` và `POST /auth/logout` nhận cookie tự gửi từ client, không cần body hoặc dùng `{}`. Gửi `refreshToken` trong JSON body bị từ chối 400; thiếu cookie trả 401. Refresh kiểm tra session/user trong DB, lấy role mới nhất và chỉ trả access token mới, không gia hạn session/cookie. Logout thu hồi session và xóa cookie, chặn refresh ngay. Client cần xóa access token đang giữ; bản sao token cũ vẫn qua xác thực trên API thông thường đến khi hết hạn (tối đa 5 phút với cấu hình trên).
+
+Khi nâng cấp từ token cũ chưa chứa role hoặc có TTL khác cấu hình mới, access token cũ sẽ nhận 401. Client có thể dùng refresh cookie còn hiệu lực để lấy token mới hoặc đăng nhập lại.
+
+Frontend dùng `credentials: "include"` khi gọi login/refresh/logout:
+
+```javascript
+const response = await fetch("/auth/refresh", {
+  method: "POST",
+  credentials: "include",
+});
+const { data } = await response.json();
+// Dùng data.accessToken làm Bearer cho các API cần đăng nhập.
+```
+
+Ví dụ trên dùng frontend/API cùng origin. Nếu khác origin, cần cấu hình CORS với origin cụ thể và credentials; app hiện chưa có cấu hình này. Cookie Strict yêu cầu frontend/API cùng site. Postman phải bật cookie jar; login tài khoản khác sẽ thay refresh cookie cùng host/path, nên login lại đúng tài khoản trước khi refresh/logout. Access token đã lưu riêng của tài khoản khác vẫn dùng được.
 
 ### Dùng Postman với Assignment/Submission
 
@@ -214,8 +239,8 @@ src/
 | `npm start` | Chạy API |
 | `npm run dev` | Chạy API ở chế độ watch |
 | `npm run db:seed` | Tạo dữ liệu học tập demo (cần schema đã có sẵn) |
-| `npm test` | Gọi Node test runner; hiện repository chưa có test file |
+| `npm test` | Chạy test HTTP cho luồng login/refresh/logout dùng cookie, repository được giả lập |
 
 ## Trạng thái
 
-Đã có authentication, User, Class, ClassMember, Lesson, LessonProgress, Assignment, Submission và upload ảnh. Các file SQL khởi tạo schema cần được chạy thủ công. Chưa có kiểm thử tự động, OpenAPI/Swagger, Docker hoặc health endpoint. Không có tài khoản Admin mặc định ngoài dữ liệu demo; đăng ký công khai chỉ tạo Member.
+Đã có authentication, User, Class, ClassMember, Lesson, LessonProgress, Assignment, Submission và upload ảnh. Refresh token dùng HttpOnly cookie và có test HTTP tự động cho luồng cookie/session; chưa có bộ test đầy đủ các chức năng hoặc integration test PostgreSQL/R2 thật. Các file SQL khởi tạo schema cần được chạy thủ công. Chưa có OpenAPI/Swagger hoặc health endpoint. Không có tài khoản Admin mặc định ngoài dữ liệu demo; đăng ký công khai chỉ tạo Member.

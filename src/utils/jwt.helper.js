@@ -45,9 +45,15 @@ export const checkTokenConfig = () => {
 const signature = (input, secret) =>
   createHmac("sha256", secret).update(input).digest();
 
-export const signToken = (userId, type, sessionId = randomUUID()) => {
+const isValidRole = (role) => role === "ADMIN" || role === "MEMBER";
+
+export const signToken = (userId, type, sessionId = randomUUID(), role) => {
   if (type !== "access" && type !== "refresh") {
     throw new Error("Invalid token type");
+  }
+
+  if (type === "access" && !isValidRole(role)) {
+    throw new Error("Invalid access token role");
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -65,6 +71,7 @@ export const signToken = (userId, type, sessionId = randomUUID()) => {
       sub: String(userId),
       sid: sessionId,
       type,
+      ...(type === "access" ? { role } : {}),
       iat: now,
       exp: now + lifetime,
       jti: randomUUID(),
@@ -116,6 +123,7 @@ export const verifyTokenPayload = (token, type) => {
       header.alg !== "HS256" ||
       header.typ !== "JWT" ||
       payload.type !== type ||
+      (type === "access" && !isValidRole(payload.role)) ||
       !/^[1-9]\d*$/.test(payload.sub) ||
       !Number.isSafeInteger(Number(payload.sub)) ||
       typeof payload.sid !== "string" ||

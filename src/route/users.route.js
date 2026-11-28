@@ -1,6 +1,10 @@
 import { Router } from "express";
 import userController from "../controller/users.controller.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import {
+  requireAuth,
+  requireActiveSession,
+  requireRole,
+} from "../middleware/auth.js";
 import {
   validate,
   createUserRules,
@@ -11,7 +15,7 @@ import {
 
 const router = Router();
 
-router.use(requireAuth, requireRole("ADMIN"));
+router.use(requireAuth, requireActiveSession, requireRole("ADMIN"));
 
 router.get("/", userController.getAllUsers);
 router.get("/:id", validate(userIdRules), userController.getUserById);

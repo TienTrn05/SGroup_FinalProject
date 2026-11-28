@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "S-Group Assignments and Submissions",
-    "description": "API requests for creating assignments, submitting work, and reviewing submissions. Set baseUrl and accessToken before sending requests.",
+    "description": "API requests for creating assignments, submitting work, and reviewing submissions. Set baseUrl and accessToken before sending requests. Login returns accessToken in JSON and sets refreshToken only in an HttpOnly cookie managed by the Postman cookie jar. The latest login replaces the current refresh cookie for the API host/path.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

@@ -1,5 +1,5 @@
 # Stage 1: Install production dependencies from the lockfile.
-FROM node:22-bookworm-slim AS deps
+FROM node:22-bookworm-slim AS depsdo
 
 WORKDIR /app
 

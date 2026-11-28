@@ -1,6 +1,7 @@
 import defaultAuthService from "../service/auth.service.js";
 import catchAsync from "../utils/catchAsync.js";
 import { sendSuccess } from "../utils/responseHelper.js";
+import { clearRefreshCookie, setRefreshCookie } from "../utils/refreshCookie.js";
 
 export class AuthController {
   constructor(service = defaultAuthService) {
@@ -18,7 +19,8 @@ export class AuthController {
   }
 
   async login(req, res) {
-    const data = await this.service.login(req.body);
+    const { refreshToken, ...data } = await this.service.login(req.body);
+    setRefreshCookie(res, refreshToken);
     return sendSuccess(res, 200, "Login successful", data);
   }
 
@@ -28,12 +30,13 @@ export class AuthController {
   }
 
   async refresh(req, res) {
-    const data = await this.service.refresh(req.body.refreshToken);
+    const data = await this.service.refresh(req.refreshToken);
     return sendSuccess(res, 200, "Access token refreshed successfully", data);
   }
 
   async logout(req, res) {
-    await this.service.logout(req.body.refreshToken);
+    await this.service.logout(req.refreshToken);
+    clearRefreshCookie(res);
     return sendSuccess(res, 200, "Logout successful");
   }
 }
