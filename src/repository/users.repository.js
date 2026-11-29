@@ -1,4 +1,4 @@
-﻿import { ILike, Not } from "typeorm";
+﻿import { ILike, In, Not } from "typeorm";
 import { User } from "../entities/user.entity.js";
 import { BaseRepository } from "./base.repository.js";
 
@@ -31,6 +31,10 @@ export class UsersRepository extends BaseRepository {
 
   findById(id) {
     return this.repository.findOneBy({ id });
+  }
+
+  findByIds(ids) {
+    return this.repository.find({ where: { id: In(ids) }, select: { id: true } });
   }
 
   emailExists(email, excludedId = null) {

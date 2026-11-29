@@ -1,0 +1,3 @@
+$kind: collection
+description: ADMIN changes enrollment. ADMIN or the assigned mentor lists members. memberId is the user ID, not the class_members row ID.
+order: 4000

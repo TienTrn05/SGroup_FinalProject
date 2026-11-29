@@ -1,0 +1,43 @@
+$kind: http-request
+description: Requires Login as Admin and Login as Mentor. Saves classId, clears lessonId, assignmentId and submissionId, and resets lessonOrderIndex to 1. Dates use YYYY-MM-DD with start_date <= end_date. Each mentor_ids entry must identify an existing user.
+url: "{{baseUrl}}/classes"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Backend Class {{$timestamp}}",
+      "description": "Class created from the complete Postman collection.",
+      "start_date": "{{classStartDate}}",
+      "end_date": "{{classEndDate}}",
+      "mentor_ids": [
+        "{{mentorId}}"
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminAccessToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.variables.set('classStartDate', new Date().toISOString().slice(0, 10));
+      pm.variables.set('classEndDate', new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP status is 201', () => pm.response.to.have.status(201));
+      pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));
+      const payload = pm.response.json();
+      pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));
+
+      if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {
+        pm.test('classId is returned', () => pm.expect(payload.data.id).to.exist);
+        if (payload.data.id) pm.collectionVariables.set('classId', String(payload.data.id));
+      }
+      if (pm.response.code === 201 && payload.success) { ['lessonId', 'assignmentId', 'submissionId'].forEach(key => pm.collectionVariables.set(key, '')); pm.collectionVariables.set('lessonOrderIndex', '1'); }
+    language: text/javascript
+order: 2000

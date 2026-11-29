@@ -1,0 +1,3 @@
+$kind: collection
+description: Authenticated users list accessible classes; ADMIN creates, updates and deletes. Create Class assigns mentorId and saves classId.
+order: 3000

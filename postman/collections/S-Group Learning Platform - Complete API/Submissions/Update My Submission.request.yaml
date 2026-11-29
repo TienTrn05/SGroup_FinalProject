@@ -1,0 +1,27 @@
+$kind: http-request
+description: Only the submission owner may update, while enrolled, before deadline and before review. Reviewed or past-deadline submissions return 409.
+url: "{{baseUrl}}/submissions/{{submissionId}}"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "content": "Updated implementation with validation and error handling.",
+      "repository_url": "https://github.com/example/sgroup-api"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{memberAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP status is 200', () => pm.response.to.have.status(200));
+      pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));
+      const payload = pm.response.json();
+      pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));
+    language: text/javascript
+order: 3000

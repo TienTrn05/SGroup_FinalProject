@@ -25,13 +25,20 @@ CREATE TABLE IF NOT EXISTS public.classes (
   description text,
   start_date date,
   end_date date,
-  mentor_id integer,
   created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_class_mentor
-    FOREIGN KEY (mentor_id) REFERENCES public.users(id) ON DELETE SET NULL,
   CONSTRAINT chk_classes_date
     CHECK (start_date IS NULL OR end_date IS NULL OR start_date <= end_date)
+);
+
+CREATE TABLE IF NOT EXISTS public.class_mentors (
+  class_id integer NOT NULL,
+  mentor_id integer NOT NULL,
+  CONSTRAINT pk_class_mentor PRIMARY KEY (class_id, mentor_id),
+  CONSTRAINT fk_class_mentor_class
+    FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_class_mentor_user
+    FOREIGN KEY (mentor_id) REFERENCES public.users(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.class_members (
@@ -91,8 +98,8 @@ CREATE TABLE IF NOT EXISTS public.auth_sessions (
     FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_classes_mentor_id
-  ON public.classes(mentor_id);
+CREATE INDEX IF NOT EXISTS idx_class_mentors_mentor_id
+  ON public.class_mentors(mentor_id);
 CREATE INDEX IF NOT EXISTS idx_class_members_member_id
   ON public.class_members(member_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_class_id

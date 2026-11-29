@@ -33,13 +33,31 @@ export class ClassesService {
     return classroom;
   }
 
-  async #validateMentor(mentorId) {
-    if (
-      mentorId !== undefined &&
-      mentorId !== null &&
-      !(await this.usersRepository.findById(mentorId))
-    ) {
-      throw new NotFoundError("Mentor not found");
+  #normalizeMentors(data) {
+    const { mentor_id, mentor_ids, ...fields } = data;
+    if (mentor_ids !== undefined && mentor_id !== undefined) {
+      throw new BadRequestError("Send mentor_ids or mentor_id, not both");
+    }
+    let ids = mentor_ids;
+    if (ids === undefined && mentor_id !== undefined) {
+      ids = mentor_id === null ? [] : [mentor_id];
+    }
+    if (ids !== undefined) {
+      const validIds = Array.isArray(ids)
+        && ids.every(id => Number.isInteger(id) && id >= 1 && id <= 2147483647);
+      if (!validIds || new Set(ids).size !== ids.length) {
+        throw new BadRequestError("mentor_ids must contain unique positive PostgreSQL integers");
+      }
+      fields.mentor_ids = ids;
+    }
+    return fields;
+  }
+
+  async #validateMentors(mentorIds) {
+    if (!mentorIds?.length) return;
+    const users = await this.usersRepository.findByIds(mentorIds);
+    if (users.length !== mentorIds.length) {
+      throw new NotFoundError("One or more mentors were not found");
     }
   }
 
@@ -51,7 +69,7 @@ export class ClassesService {
   }
 
   #handleDatabaseError(error) {
-    if (error.code === "23503" && error.constraint === "fk_class_mentor") {
+    if (error.code === "23503" && error.constraint === "fk_class_mentor_user") {
       throw new NotFoundError("Mentor not found");
     }
     if (error.code === "23514" && error.constraint === "chk_classes_date") {
@@ -73,7 +91,7 @@ export class ClassesService {
     const classroom = await this.#findClass(classId);
     const canView =
       user.role === "ADMIN" ||
-      String(classroom.mentor_id) === String(user.id) ||
+      classroom.mentor_ids.includes(user.id) ||
       (await this.classesRepository.isMember(classId, user.id));
     if (!canView)
       throw new ForbiddenError("You do not have access to this class");
@@ -82,10 +100,11 @@ export class ClassesService {
 
   async createClass(data, user) {
     this.#requireAdmin(user);
-    this.#validateDates(data);
-    await this.#validateMentor(data.mentor_id);
+    const values = this.#normalizeMentors(data);
+    this.#validateDates(values);
+    await this.#validateMentors(values.mentor_ids);
     try {
-      return await this.classesRepository.create(data);
+      return await this.classesRepository.create(values);
     } catch (error) {
       this.#handleDatabaseError(error);
     }
@@ -93,12 +112,13 @@ export class ClassesService {
 
   async updateClass(classId, changes, user) {
     this.#requireAdmin(user);
+    const values = this.#normalizeMentors(changes);
     const classroom = await this.#findClass(classId);
     // PATCH must compare a changed date with the other date already stored in DB.
-    this.#validateDates({ ...classroom, ...changes });
-    await this.#validateMentor(changes.mentor_id);
+    this.#validateDates({ ...classroom, ...values });
+    await this.#validateMentors(values.mentor_ids);
     try {
-      const updated = await this.classesRepository.update(classId, changes);
+      const updated = await this.classesRepository.update(classId, values);
       if (!updated) throw new NotFoundError("Class not found");
       return updated;
     } catch (error) {

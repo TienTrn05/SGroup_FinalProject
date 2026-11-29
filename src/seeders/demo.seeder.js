@@ -8,6 +8,7 @@ import {
   SubmissionFactory,
 } from "../factories/index.js";
 import { hashPassword } from "../utils/passwordhelper.js";
+import { ClassMentor } from "../entities/classMentor.entity.js";
 
 export const demoAccounts = [
   { name: "Admin", email: "admin.demo@example.com", role: "ADMIN" },
@@ -29,6 +30,7 @@ export async function seedDemo(
     const created = {
       users: 0,
       classes: 0,
+      class_mentors: 0,
       class_members: 0,
       lessons: 0,
       lesson_progress: 0,
@@ -54,6 +56,7 @@ export async function seedDemo(
       if (existing) return existing;
       const row = await factory.create({ ...where, ...values });
       created[table]++;
+      if (table === "classes") created.class_mentors += row.mentor_ids.length;
       return row;
     }
 
@@ -109,11 +112,17 @@ export async function seedDemo(
     for (const course of courses) {
       const classroom = await ensure(
         "classes",
-        { name: course.name, mentor_id: mentor.id },
+        { name: course.name },
         {
           description: "Demo learning data created by npm run db:seed.",
+          mentor_ids: [mentor.id],
         },
       );
+      const mentorLinks = manager.getRepository(ClassMentor);
+      if (!(await mentorLinks.existsBy({ class_id: classroom.id, mentor_id: mentor.id }))) {
+        await mentorLinks.insert({ class_id: classroom.id, mentor_id: mentor.id });
+        created.class_mentors++;
+      }
       for (const member of course.members) {
         await ensure("class_members", {
           class_id: classroom.id,

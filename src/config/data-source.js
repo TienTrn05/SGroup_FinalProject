@@ -4,6 +4,7 @@ import { config } from "./env.config.js";
 import { User } from "../entities/user.entity.js";
 import { Class } from "../entities/class.entity.js";
 import { ClassMember } from "../entities/classMember.entity.js";
+import { ClassMentor } from "../entities/classMentor.entity.js";
 import { Lesson } from "../entities/lesson.entity.js";
 import { LessonProgress } from "../entities/lessonProgress.entity.js";
 import { UserImage } from "../entities/userImage.entity.js";
@@ -26,6 +27,7 @@ const AppDataSource = new DataSource({
     User,
     Class,
     ClassMember,
+    ClassMentor,
     Lesson,
     LessonProgress,
     UserImage,

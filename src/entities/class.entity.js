@@ -10,17 +10,14 @@ export const Class = new EntitySchema({
     description: { type: "text", nullable: true },
     start_date: { type: "date", nullable: true },
     end_date: { type: "date", nullable: true },
-    mentor_id: { type: Number, nullable: true },
     created_at: { type: "timestamp", createDate: true },
     updated_at: { type: "timestamp", updateDate: true },
   },
   relations: {
-    mentor: {
-      type: "many-to-one",
-      target: "User",
-      joinColumn: { name: "mentor_id" },
-      nullable: true,
-      onDelete: "SET NULL",
+    mentors: {
+      type: "one-to-many",
+      target: "ClassMentor",
+      inverseSide: "class",
     },
     members: {
       type: "one-to-many",

@@ -1,0 +1,3 @@
+$kind: collection
+description: R2 must be configured. These routes currently use No Auth. uploadUserId defaults to the member account after member login. Select local files in Body / form-data.
+order: 9000

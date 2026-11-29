@@ -60,7 +60,9 @@ Hai JWT secret phải khác nhau, mỗi secret dài ít nhất 32 byte. Thời h
 
 ### 3. Chuẩn bị database
 
-Với database mới, tạo database theo `DB_NAME` trong `.env`, mở Query Tool của database đó trong pgAdmin, rồi chạy lần lượt `src/migrations/000_initial_schema.sql` và `src/migrations/001_assignments_submissions.sql`. Sau khi đã tạo đủ bảng, nạp dữ liệu demo bằng `npm run db:seed`. Đây là các file SQL chạy thủ công; project chưa có lệnh migration tự động.
+Với database mới, tạo database theo `DB_NAME` trong `.env` (hoặc dùng database trong `DATABASE_URL` nếu đã cấu hình), mở Query Tool của database đó trong pgAdmin, rồi chạy lần lượt `src/migrations/000_initial_schema.sql`, `src/migrations/001_assignments_submissions.sql` và `src/migrations/002_class_mentors.sql`. Sau khi đã tạo đủ bảng, nạp dữ liệu demo bằng `npm run db:seed`. Đây là các file SQL chạy thủ công; project chưa có lệnh migration tự động.
+
+Mentor được lưu trong bảng liên kết `class_mentors(class_id, mentor_id)`, mỗi lớp có thể có nhiều mentor. Code không đọc `classes.mentor_id`. Migration `002_class_mentors.sql` chuyển phân công từ cột cũ (nếu có) vào bảng liên kết, giữ các phân công hiện có rồi bỏ cột cũ. Chạy lại được trên schema mới. Với Neon, dùng kết nối trực tiếp (không có `-pooler` trong hostname) khi chạy migration.
 
 ## ERD
 
@@ -68,7 +70,8 @@ Sơ đồ gồm các bảng đang được code sử dụng. Assignment/Submissi
 
 ```mermaid
 erDiagram
-    USERS ||--o{ CLASSES : mentors
+    USERS ||--o{ CLASS_MENTORS : mentors
+    CLASSES ||--o{ CLASS_MENTORS : assigns
     USERS ||--o{ CLASS_MEMBERS : joins
     CLASSES ||--o{ CLASS_MEMBERS : contains
     CLASSES ||--o{ LESSONS : contains
@@ -97,9 +100,12 @@ erDiagram
         text description
         date start_date
         date end_date
-        integer mentor_id FK
         timestamp created_at
         timestamp updated_at
+    }
+    CLASS_MENTORS {
+        integer class_id PK,FK
+        integer mentor_id PK,FK
     }
     CLASS_MEMBERS {
         integer id PK
@@ -176,6 +182,8 @@ Các endpoint được mount từ `/`. Endpoint cần đăng nhập dùng header
 
 Upload ảnh hiện chưa được gắn authentication/authorization hoặc kiểm tra quyền sở hữu user ID. Chỉ sử dụng các endpoint này trong môi trường đáng tin cậy cho đến khi kiểm tra quyền được bổ sung. Mỗi file tối đa 5 MB; chấp nhận JPEG, PNG, WebP và GIF.
 
+Admin gán mentor bằng `PATCH /classes/:classId` với `{ "mentor_ids": [8] }` hoặc nhiều ID. Danh sách này thay thế toàn bộ phân công của lớp; `[]` bỏ toàn bộ mentor; không gửi field thì giữ nguyên phân công. Response lớp chứa `mentor_ids`. Body cũ `mentor_id: 8` vẫn được hiểu là `[8]`, `mentor_id: null` tương đương `[]`; không gửi cả hai field cùng lúc. Role user vẫn là ADMIN/MEMBER, quyền mentor phụ thuộc liên kết trong `class_mentors`. User đang được gán mentor phải được bỏ phân công trước khi xóa tài khoản (FK RESTRICT).
+
 ### JWT access token và refresh session
 
 `POST /auth/login` trả `data.user` và `data.accessToken` trong JSON, đồng thời đặt refresh token vào cookie `refreshToken`. Cookie có `HttpOnly`, `SameSite=Strict`, `Path=/auth` và thời hạn theo `JWT_REFRESH_EXPIRES_IN`. Khi `NODE_ENV=production`, cookie bật `Secure`, nên API phải chạy qua HTTPS.
@@ -239,8 +247,8 @@ src/
 | `npm start` | Chạy API |
 | `npm run dev` | Chạy API ở chế độ watch |
 | `npm run db:seed` | Tạo dữ liệu học tập demo (cần schema đã có sẵn) |
-| `npm test` | Chạy test HTTP cho luồng login/refresh/logout dùng cookie, repository được giả lập |
+| `npm test` | Chạy test phân quyền mentor, validation HTTP và factory với repository giả lập |
 
 ## Trạng thái
 
-Đã có authentication, User, Class, ClassMember, Lesson, LessonProgress, Assignment, Submission và upload ảnh. Refresh token dùng HttpOnly cookie và có test HTTP tự động cho luồng cookie/session; chưa có bộ test đầy đủ các chức năng hoặc integration test PostgreSQL/R2 thật. Các file SQL khởi tạo schema cần được chạy thủ công. Chưa có OpenAPI/Swagger hoặc health endpoint. Không có tài khoản Admin mặc định ngoài dữ liệu demo; đăng ký công khai chỉ tạo Member.
+Đã có authentication, User, Class, ClassMentor, ClassMember, Lesson, LessonProgress, Assignment, Submission và upload ảnh. Refresh token dùng HttpOnly cookie; mentor được phân công qua bảng liên kết và có test tự động cho phân quyền/validation. Chưa có bộ test đầy đủ các chức năng hoặc integration test PostgreSQL/R2 tự động. Các file SQL khởi tạo/nâng cấp schema cần được chạy thủ công. Chưa có OpenAPI/Swagger hoặc health endpoint. Không có tài khoản Admin mặc định ngoài dữ liệu demo; đăng ký công khai chỉ tạo Member.

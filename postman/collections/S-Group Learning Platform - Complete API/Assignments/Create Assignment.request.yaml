@@ -1,0 +1,38 @@
+$kind: http-request
+description: Requires title and maximum_score (> 0 and <= 999.99). description and ISO 8601 deadline are optional/nullable. The deadline is generated seven days ahead on each send. Saves assignmentId and clears submissionId.
+url: "{{baseUrl}}/classes/{{classId}}/assignments"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Build an Express REST API {{$timestamp}}",
+      "description": "Implement authentication and database access.",
+      "deadline": "{{assignmentDeadline}}",
+      "maximum_score": 100
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{mentorAccessToken}}"
+scripts:
+  - type: beforeRequest
+    code: pm.variables.set('assignmentDeadline', new Date(Date.now() + 7 * 86400000).toISOString());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP status is 201', () => pm.response.to.have.status(201));
+      pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));
+      const payload = pm.response.json();
+      pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));
+
+      if (pm.response.code >= 200 && pm.response.code < 300 && payload.success) {
+        pm.test('assignmentId is returned', () => pm.expect(payload.data.id).to.exist);
+        if (payload.data.id) pm.collectionVariables.set('assignmentId', String(payload.data.id));
+      }
+      if (pm.response.code === 201 && payload.success) pm.collectionVariables.set('submissionId', '');
+    language: text/javascript
+order: 2000

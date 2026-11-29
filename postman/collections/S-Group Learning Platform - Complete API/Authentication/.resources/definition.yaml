@@ -1,0 +1,3 @@
+$kind: collection
+description: Register a MEMBER, manage sessions and retrieve the active user. Login as each account before using role-specific modules.
+order: 1000

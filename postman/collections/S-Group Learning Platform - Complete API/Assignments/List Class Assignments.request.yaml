@@ -1,0 +1,20 @@
+$kind: http-request
+description: Saves the first assignmentId only if no assignmentId is selected. Seeded assignments may already have submissions.
+url: "{{baseUrl}}/classes/{{classId}}/assignments"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{mentorAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP status is 200', () => pm.response.to.have.status(200));
+      pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));
+      const payload = pm.response.json();
+      pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));
+      if (payload.success && Array.isArray(payload.data) && payload.data.length && !pm.collectionVariables.get('assignmentId')) pm.collectionVariables.set('assignmentId', String(payload.data[0].id));
+    language: text/javascript
+order: 1000

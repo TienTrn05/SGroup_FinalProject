@@ -23,7 +23,7 @@ export class ClassAccessService {
 
   async requireClassMentor(classId, user) {
     const classroom = await this.#findClass(classId, user);
-    if (String(classroom.mentor_id) !== String(user.id)) {
+    if (!classroom.mentor_ids.includes(user.id)) {
       throw new ForbiddenError(
         "Only the assigned mentor can manage lessons in this class",
       );
@@ -34,7 +34,7 @@ export class ClassAccessService {
   async requireLessonReader(classId, user) {
     const classroom = await this.#findClass(classId, user);
     if (
-      String(classroom.mentor_id) !== String(user.id) &&
+      !classroom.mentor_ids.includes(user.id) &&
       !(
         user.role === "MEMBER" &&
         (await this.classesRepository.isMember(classId, user.id))

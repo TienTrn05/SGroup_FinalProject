@@ -6,6 +6,7 @@ const allowedFields = [
   "start_date",
   "end_date",
   "mentor_id",
+  "mentor_ids",
 ];
 const bodyRule = () =>
   body().custom((value) => {
@@ -14,6 +15,9 @@ const bodyRule = () =>
     }
     if (Object.keys(value).some((key) => !allowedFields.includes(key))) {
       throw new Error(`Only ${allowedFields.join(", ")} are allowed`);
+    }
+    if (Object.hasOwn(value, "mentor_id") && Object.hasOwn(value, "mentor_ids")) {
+      throw new Error("Send mentor_ids or mentor_id, not both");
     }
     return true;
   });
@@ -31,6 +35,20 @@ const nameRule = (optional = false) => {
 };
 
 const optionalRules = () => [
+  body("mentor_ids")
+    .optional()
+    .isArray()
+    .withMessage("mentor_ids must be an array")
+    .bail()
+    .custom(ids => new Set(ids.map(String)).size === ids.length)
+    .withMessage("mentor_ids must not contain duplicates"),
+  body("mentor_ids.*")
+    .custom(value => typeof value === "number" || typeof value === "string")
+    .withMessage("Each mentor ID must be a number or numeric string")
+    .bail()
+    .isInt({ min: 1, max: 2147483647 })
+    .withMessage("Each mentor ID must be a positive PostgreSQL integer")
+    .toInt(),
   body("description")
     .optional({ values: "null" })
     .isString()
@@ -51,6 +69,9 @@ const optionalRules = () => [
   ),
   body("mentor_id")
     .optional({ values: "null" })
+    .custom(value => typeof value === "number" || typeof value === "string")
+    .withMessage("mentor_id must be a number, numeric string or null")
+    .bail()
     .isInt({ min: 1, max: 2147483647 })
     .withMessage("mentor_id must be a positive PostgreSQL integer or null")
     .toInt(),

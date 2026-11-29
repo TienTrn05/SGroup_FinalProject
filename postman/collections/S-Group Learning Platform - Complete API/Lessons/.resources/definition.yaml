@@ -1,0 +1,3 @@
+$kind: collection
+description: Assigned mentor creates, updates and deletes. The assigned mentor and enrolled MEMBER users can read.
+order: 5000

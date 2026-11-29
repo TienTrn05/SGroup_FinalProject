@@ -1,0 +1,15 @@
+# Use this workspace to collaborate
+workspace:
+  id: e7d07e91-97d0-48fa-8fd9-ccdd8db1b75a
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/S-Group Learning Platform - Complete API: d04fc89c-c67b-4695-a349-1f26dae16ae4
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

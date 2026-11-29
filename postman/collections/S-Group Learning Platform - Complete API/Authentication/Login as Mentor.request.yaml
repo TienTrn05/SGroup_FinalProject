@@ -1,0 +1,45 @@
+$kind: http-request
+description: Uses mentorEmail and mentorPassword. Saves the mentor session and makes it the active session for Get Current User, Refresh Access Token and Logout. Mentor is a class assignment (class_mentors); the demo mentor has database role MEMBER. Refresh token is set only in an HttpOnly cookie managed by the Postman cookie jar; login replaces the current refresh cookie for this host/path.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{mentorEmail}}",
+      "password": "{{mentorPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP status is 200', () => pm.response.to.have.status(200));
+      pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));
+      const payload = pm.response.json();
+      pm.test('Request succeeded', () => pm.expect(payload.success).to.eql(true));
+
+      if (pm.response.code === 200 && payload.success) {
+        pm.test('Login returns access token and user, without exposing refresh token', () => {
+          pm.expect(payload.data.accessToken).to.be.a('string').and.not.empty;
+          pm.expect(payload.data).not.to.have.property('refreshToken');
+          pm.expect(payload.data.user.id).to.exist;
+        });
+        pm.collectionVariables.set('mentorAccessToken', payload.data.accessToken);
+        pm.collectionVariables.set('mentorId', String(payload.data.user.id));
+        pm.collectionVariables.set('accessToken', payload.data.accessToken);
+        pm.collectionVariables.set('activeSession', 'mentor');
+        
+      }
+      pm.test('Login sets an HttpOnly refresh cookie', () => {
+        const cookie = pm.response.headers.get('Set-Cookie') || '';
+        pm.expect(cookie).to.match(/^refreshToken=/);
+        pm.expect(cookie).to.include('HttpOnly');
+        pm.expect(cookie).to.include('Path=/auth');
+        pm.expect(cookie).to.include('SameSite=Strict');
+      });
+    language: text/javascript
+order: 3000

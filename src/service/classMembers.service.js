@@ -58,7 +58,7 @@ export class ClassMembersService {
     const classroom = await this.#findClass(classId);
     if (
       user.role !== "ADMIN" &&
-      String(classroom.mentor_id) !== String(user.id)
+      !classroom.mentor_ids.includes(user.id)
     ) {
       throw new ForbiddenError(
         "Only Admin or the assigned mentor can view class members",
